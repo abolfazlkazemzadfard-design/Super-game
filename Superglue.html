@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lucky Hat Catcher</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #142850;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            touch-action: none; /* جلوگیری از زوم و اسکرول در موبایل */
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            background-color: #4682B4;
+        }
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .screen {
+            pointer-events: auto;
+            text-align: center;
+            color: white;
+            display: none;
+        }
+        .active {
+            display: block;
+        }
+        h1 { font-size: 40px; margin-bottom: 20px; text-shadow: 2px 2px 4px #000; }
+        input {
+            display: block;
+            margin: 10px auto;
+            padding: 15px;
+            font-size: 20px;
+            border-radius: 10px;
+            border: none;
+            width: 80%;
+            max-width: 300px;
+            text-align: center;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 24px;
+            background-color: #0078D7;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        button:active {
+            transform: scale(0.95);
+        }
+        #keyboard {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: #2c3e50;
+            padding: 10px;
+            box-sizing: border-box;
+            pointer-events: auto;
+            display: none;
+        }
+        .key-row {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 5px;
+        }
+        .key {
+            background-color: #34495e;
+            color: white;
+            border: 1px solid #7f8c8d;
+            border-radius: 5px;
+            padding: 10px 15px;
+            margin: 0 2px;
+            font-size: 18px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .key:active {
+            background-color: #1abc9c;
+        }
+        .key.del {
+            background-color: #c0392b;
+            width: 100%;
+        }
+        #score-board {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 24px;
+            text-shadow: 1px 1px 2px black;
+            pointer-events: none;
+            display: none;
+        }
+        #back-btn {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #e74c3c;
+            pointer-events: auto;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="score-board">
+        <div>Goal: <span id="score-val">0</span>/500</div>
+        <div>Misses: <span id="miss-val">0</span>/30</div>
+    </div>
+
+    <button id="back-btn" onclick="goToLogin()">Back</button>
+
+    <div id="ui-layer">
+        <!-- Login Screen -->
+        <div id="login-screen" class="screen active">
+            <h1>Channel Challenge</h1>
+            <input type="text" id="username" placeholder="Username">
+            <input type="password" id="pass1" placeholder="Password 1">
+            <input type="password" id="pass2" placeholder="Password 2">
+            <button onclick="startGame()">Start Game</button>
+            <p id="error-msg" style="color: #e74c3c; display: none;">Invalid credentials!</p>
+        </div>
+
+        <!-- Report Screen -->
+        <div id="report-screen" class="screen">
+            <h1 id="report-title">Game Over</h1>
+            <div id="report-content" style="background: rgba(0,0,0,0.5); padding: 20px; border-radius: 10px; margin: 20px;">
+                <!-- Content injected by JS -->
+            </div>
+            <button onclick="resetGame()">Play Again</button>
+        </div>
+    </div>
+
+    <div id="keyboard">
+        <div class="key-row">
+            <div class="key" onclick="typeKey('1')">1</div><div class="key" onclick="typeKey('2')">2</div>
+            <div class="key" onclick="typeKey('3')">3</div><div class="key" onclick="typeKey('4')">4</div>
+            <div class="key" onclick="typeKey('5')">5</div><div class="key" onclick="typeKey('6')">6</div>
+            <div class="key" onclick="typeKey('7')">7</div><div class="key" onclick="typeKey('8')">8</div>
+            <div class="key" onclick="typeKey('9')">9</div><div class="key" onclick="typeKey('0')">0</div>
+        </div>
+        <div class="key-row">
+            <div class="key" onclick="typeKey('q')">q</div><div class="key" onclick="typeKey('w')">w</div>
+            <div class="key" onclick="typeKey('e')">e</div><div class="key" onclick="typeKey('r')">r</div>
+            <div class="key" onclick="typeKey('t')">t</div><div class="key" onclick="typeKey('y')">y</div>
+            <div class="key" onclick="typeKey('u')">u</div><div class="key" onclick="typeKey('i')">i</div>
+            <div class="key" onclick="typeKey('o')">o</div><div class="key" onclick="typeKey('p')">p</div>
+        </div>
+        <div class="key-row">
+            <div class="key" onclick="typeKey('a')">a</div><div class="key" onclick="typeKey('s')">s</div>
+            <div class="key" onclick="typeKey('d')">d</div><div class="key" onclick="typeKey('f')">f</div>
+            <div class="key" onclick="typeKey('g')">g</div><div class="key" onclick="typeKey('h')">h</div>
+            <div class="key" onclick="typeKey('j')">j</div><div class="key" onclick="typeKey('k')">k</div>
+            <div class="key" onclick="typeKey('l')">l</div>
+        </div>
+        <div class="key-row">
+            <div class="key" onclick="typeKey('z')">z</div><div class="key" onclick="typeKey('x')">x</div>
+            <div class="key" onclick="typeKey('c')">c</div><div class="key" onclick="typeKey('v')">v</div>
+            <div class="key" onclick="typeKey('b')">b</div><div class="key" onclick="typeKey('n')">n</div>
+            <div class="key" onclick="typeKey('m')">m</div>
+        </div>
+        <div class="key-row">
+            <div class="key del" onclick="deleteKey()">DEL</div>
+        </div>
+    </div>
+
+    <script>
+        // --- تنظیمات ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- متغیرهای بازی ---
+        let gameState = 'login'; // login, playing, report
+        let username = '';
+        let pass1 = '';
+        let pass2 = '';
+        let activeInput = 0; // 0: user, 1: pass1, 2: pass2
+        
+        let holeX = width / 2;
+        let holeY = height - 150;
+        let holeRadius = 70;
+        let holeSpeed = 15;
+
+        let hats = [];
+        let hatSpawnTimer = 0;
+        let hatSpeed = 6;
+        let hatSize = 50;
+
+        let hatsInHole = 0;
+        let totalMisses = 0;
+        let startTime = 0;
+        let endTime = 0;
+        let capturedHats = [];
+        let bestScore = 0;
+
+        const TARGET_SCORE = 500;
+        const MAX_MISSES = 30;
+
+        const CORRECT_PASS1 = "car";
+        const CORRECT_PASS2 = "over";
+
+        // --- توابع کمکی ---
+        function drawHat(x, y, size, colorBody = '#3c1e0a', colorBand = '#ffd700', colorBrim = '#281405') {
+            const brimWidth = size * 1.8;
+            const brimHeight = size * 0.2;
+            ctx.fillStyle = colorBrim;
+            ctx.fillRect(x - (brimWidth - size)/2, y + size - brimHeight, brimWidth, brimHeight);
+            
+            const bodyWidth = size;
+            const bodyHeight = size * 0.8;
+            ctx.fillStyle = colorBody;
+            ctx.beginPath();
+            ctx.roundRect(x - bodyWidth/2, y, bodyWidth, bodyHeight, 5);
+            ctx.fill();
+            
+            const bandHeight = size * 0.15;
+            ctx.fillStyle = colorBand;
+            ctx.fillRect(x - bodyWidth/2, y + bodyHeight - bandHeight, bodyWidth, bandHeight);
+        }
+
+        // --- کنترل ورودی ---
+        function showKeyboard(show) {
+            document.getElementById('keyboard').style.display = show ? 'block' : 'none';
+        }
+
+        function typeKey(key) {
+            if (activeInput === 0) username += key;
+            else if (activeInput === 1) pass1 += key;
+            else if (activeInput === 2) pass2 += key;
+            updateInputs();
+        }
+
+        function deleteKey() {
+            if (activeInput === 0) username = username.slice(0, -1);
+            else if (activeInput === 1) pass1 = pass1.slice(0, -1);
+            else if (activeInput === 2) pass2 = pass2.slice(0, -1);
+            updateInputs();
+        }
+
+        function updateInputs() {
+            document.getElementById('username').value = username;
+            document.getElementById('pass1').value = pass1;
+            document.getElementById('pass2').value = pass2;
+        }
+
+        // --- منطق بازی ---
+        function startGame() {
+            if (username && pass1 === CORRECT_PASS1 && pass2 === CORRECT_PASS2) {
+                gameState = 'playing';
+                document.getElementById('login-screen').classList.remove('active');
+                document.getElementById('score-board').style.display = 'block';
+                document.getElementById('back-btn').style.display = 'block';
+                showKeyboard(false);
+                resetGameVars();
+                startTime = Date.now();
+            } else {
+                document.getElementById('error-msg').style.display = 'block';
+            }
+        }
+
+        function resetGameVars() {
+            hats = [];
+            hatsInHole = 0;
+            totalMisses = 0;
+            capturedHats = [];
+            hatSpawnTimer = 0;
+            holeX = width / 2;
+            updateScoreBoard();
+        }
+
+        function resetGame() {
+            document.getElementById('report-screen').classList.remove('active');
+            document.getElementById('score-board').style.display = 'none';
+            document.getElementById('back-btn').style.display = 'none';
+            document.getElementById('login-screen').classList.add('active');
+            gameState = 'login';
+            username = '';
+            pass1 = '';
+            pass2 = '';
+            activeInput = 0;
+            updateInputs();
+            showKeyboard(true);
+        }
+
+        function goToLogin() {
+            resetGame();
+        }
+
+        function updateScoreBoard() {
+            document.getElementById('score-val').innerText = hatsInHole;
+            document.getElementById('miss-val').innerText = totalMisses;
+        }
+
+        function showReport(won) {
+            gameState = 'report';
+            endTime = Date.now();
+            const timeTaken = ((endTime - startTime) / 1000).toFixed(2);
+            
+            if (hatsInHole > bestScore) bestScore = hatsInHole;
+
+            const reportScreen = document.getElementById('report-screen');
+            const title = document.getElementById('report-title');
+            const content = document.getElementById('report-content');
+
+            reportScreen.classList.add('active');
+            document.getElementById('score-board').style.display = 'none';
+            document.getElementById('back-btn').style.display = 'none';
+
+            if (won) {
+                title.innerText = "Report Card";
+                title.style.color = "#88ff88";
+                content.innerHTML = `
+                    <p>User: ${username}</p>
+                    <p>Pass2: ${pass2}</p>
+                    <p>Captured Hats: ${hatsInHole}</p>
+                    <p>Misses: ${totalMisses}</p>
+                    <p>Time: ${timeTaken}s</p>
+                    <p>Best Record: ${bestScore}</p>
+                `;
+            } else {
+                title.innerText = "Game Over";
+                title.style.color = "#ff8888";
+                content.innerHTML = `
+                    <p>You reached ${MAX_MISSES} Misses!</p>
+                    <p>Captured Hats: ${hatsInHole}</p>
+                `;
+            }
+        }
+
+        // --- حلقه اصلی ---
+        function loop() {
+            ctx.clearRect(0, 0, width, height);
+
+            if (gameState === 'playing') {
+                // Spawn Hats
+                hatSpawnTimer++;
+                if (hatSpawnTimer > 60) {
+                    hats.push({
+                        x: Math.random() * (width - 100) + 50,
+                        y: -50,
+                        width: hatSize,
+                        height: hatSize
+                    });
+                    hatSpawnTimer = 0;
+                }
+
+                // Update Hats
+                for (let i = hats.length - 1; i >= 0; i--) {
+                    let h = hats[i];
+                    h.y += hatSpeed;
+
+                    // Collision
+                    const dist = Math.sqrt(Math.pow(h.x + h.width/2 - holeX, 2) + Math.pow(h.y + h.height/2 - holeY, 2));
+                    if (dist < holeRadius) {
+                        hatsInHole++;
+                        capturedHats.push({x: h.x, y: h.y});
+                        hats.splice(i, 1);
+                        updateScoreBoard();
+                    } else if (h.y > height) {
+                        totalMisses++;
+                        hats.splice(i, 1);
+                        updateScoreBoard();
+                    }
+                }
+
+                // Check Win/Loss
+                if (hatsInHole >= TARGET_SCORE) showReport(true);
+                else if (totalMisses >= MAX_MISSES) showReport(false);
+
+                // Draw Hole
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(holeX, holeY, holeRadius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.fillStyle = '#fff';
+                ctx.font = '20px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText("CATCH", holeX, holeY + 5);
+
+                // Draw Hats
+                hats.forEach(h => drawHat(h.x, h.y, h.width));
+
+                // Draw Captured Hats (Bottom Bar)
+                if (capturedHats.length > 0) {
+                    ctx.fillStyle = '#1e1e32';
+                    ctx.fillRect(0, height - 80, width, 80);
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '16px Arial';
+                    ctx.textAlign = 'left';
+                    ctx.fillText("Captured:", 20, height - 50);
+                    
+                    let startX = 120;
+                    let startY = height - 60;
+                    capturedHats.forEach((ch, idx) => {
+                        let x = startX + (idx * 30);
+                        if (x > width - 50) {
+                            x = startX;
+                            startY += 40;
+                        }
+                        drawHat(x, startY, 20);
+                    });
+                }
+
+            } else if (gameState === 'login') {
+                // Draw Background for Login
+                ctx.fillStyle = '#142850';
+                ctx.fillRect(0, 0, width, height);
+            }
+
+            requestAnimationFrame(loop);
+        }
+
+        // --- رویدادهای لمسی و موس ---
+        canvas.addEventListener('touchstart', handleInput);
+        canvas.addEventListener('mousedown', handleInput);
+
+        function handleInput(e) {
+            if (gameState !== 'playing') return;
+            e.preventDefault();
+            
+            let clientX;
+            if (e.touches) clientX = e.touches[0].clientX;
+            else clientX = e.clientX;
+
+            if (clientX < holeX) holeX -= holeSpeed;
+            else if (clientX > holeX) holeX += holeSpeed;
+
+            // Boundaries
+            if (holeX < holeRadius) holeX = holeRadius;
+            if (holeX > width - holeRadius) holeX = width - holeRadius;
+        }
+
+        // کلیک روی اینپوت‌ها برای نمایش کیبورد
+        document.getElementById('username').addEventListener('click', () => { activeInput = 0; showKeyboard(true); });
+        document.getElementById('pass1').addEventListener('click', () => { activeInput = 1; showKeyboard(true); });
+        document.getElementById('pass2').addEventListener('click', () => { activeInput = 2; showKeyboard(true); });
+
+        // شروع
+        showKeyboard(true);
+        loop();
+
+    </script>
+</body>
+</html>
+
